@@ -20,10 +20,11 @@ def plan(records, capacity):
         index = min(range(len(candidates)), key=lambda i: rates[candidates[i][0]["return_wave"]])
         row, task, flagged_count = candidates.pop(index)
         rates[row["return_wave"]] += 1
+        known_seconds = row["departed_seconds"] if row["departed_seconds"] is not None else row["elapsed_seconds"]
         chosen.append({
             "id": row["id"], "desk": row["desk"], "return_wave": row["return_wave"],
             "walkthrough": task, "flagged_sessions": flagged_count,
-            "longest_reference_seconds": row["dwell_seconds"], "example_items": row["items_returned"],
+            "longest_reference_seconds": known_seconds, "example_items": row["items_returned"],
         })
     return {
         "items": chosen, "capacity_unit": "return_desk_observation_slots",

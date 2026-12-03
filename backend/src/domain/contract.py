@@ -1,13 +1,13 @@
 """Input contract for 会议物资返还台长停留复看."""
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 SLUG = 'yangyang-badge-return-lognormal'
 TITLE = '会议物资返还台长停留复看'
 METHOD = '两成分对数正态混合密度'
 TEAM = '渡桥公共会议服务中心四人返还流程组，轮值六个返还工位'
-WORKFLOW = '返还访客仅留下站点时段、停留时长及经手物品件数。均值把快速单件交回和讲解后多件归还揉在一起，少量长停留的工位又易被重复指派观察。'
-DOWNSTREAM = '根据拟合慢成分、尾概率和真实时长汇总站点时段，给引导领班交出可复看工位与对应的单件或多件情景。'
+WORKFLOW = '巡场只遇见返还台尚未办完的来宾：每站仅留下工位时段、已等时长与经手件数，离台记录随后补登。均值把快速单件交回和讲解后多件归还揉在一起，少量长停留的工位又易被重复指派观察。'
+DOWNSTREAM = '按已等时长修正拟合快慢两成分，未离台者以已等时长为下限纳入，汇总站点时段给引导领班交出可复看工位与对应的单件或多件情景。'
 RESOURCE = 'meeting-return-desk-dwell'
 SAMPLE_FILE = 'duqiao-return-desk-D61.csv'
 MIN_ROWS = 35
@@ -19,7 +19,16 @@ class Observation(BaseModel):
     desk: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9._-]+$")
     return_wave: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9._-]+$")
     items_returned: int = Field(ge=1, le=16)
-    dwell_seconds: float = Field(ge=1, le=3600)
+    # 巡场遇见时已等的时长；未离台者的总停留只知此下限。
+    elapsed_seconds: float = Field(ge=1, le=3600)
+    # 已离台者的总停留时长；缺省表示巡场后仍未见离台。
+    departed_seconds: float | None = Field(default=None, ge=1, le=3600)
+
+    @model_validator(mode="after")
+    def departure_covers_elapsed(self):
+        if self.departed_seconds is not None and self.departed_seconds < self.elapsed_seconds:
+            raise ValueError("departed_seconds must be at least elapsed_seconds.")
+        return self
 
 
 class Parameters(BaseModel):

@@ -1,4 +1,4 @@
-"""Create the three local accounts and deterministic observations once."""
+"""Create the three local accounts, the return-flow roster and deterministic sightings once."""
 import json
 
 from src.config import settings
@@ -6,10 +6,13 @@ from src.database import pool
 from src.domain.contract import SAMPLE_FILE
 from src.domain.fixture import sample_rows
 from src.enums import Role
-from src.models import datasets, users
+from src.models import datasets, sessions, staff, users
 from src.schemas.datasets import DatasetInput
 from src.security import password_digest
 from src.services.datasets import prepare
+
+
+ROSTER = ("attendant-01", "attendant-02", "attendant-03", "attendant-04")
 
 
 def seed():
@@ -20,9 +23,14 @@ def seed():
         for role in Role:
             if users.by_username(conn, role.value) is None:
                 users.insert(conn, role.value, role.value, password_digest(settings.demo_password))
-        datasets.insert(conn, SAMPLE_FILE, checksum, rows, None)
+        for name in ROSTER:
+            staff.insert(conn, name)
+        item, created = datasets.insert(conn, SAMPLE_FILE, checksum, rows, None)
+        if created:
+            sessions.replace_for_dataset(conn, item["id"], rows)
         return conn.execute(
-            "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM datasets) AS datasets"
+            "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM datasets) AS datasets,"
+            " (SELECT count(*) FROM staff) AS staff, (SELECT count(*) FROM sessions) AS sessions"
         ).fetchone()
 
 

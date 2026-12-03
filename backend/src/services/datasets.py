@@ -4,7 +4,7 @@ import json
 from src.database import pool
 from src.domain.contract import MIN_ROWS, normalize
 from src.errors import Problem
-from src.models import audit, datasets
+from src.models import audit, datasets, sessions
 
 
 def prepare(data):
@@ -27,6 +27,7 @@ def ingest(data, actor_id):
         if item["checksum"] != checksum:
             raise Problem(409, "dataset_name_conflict", "That name already identifies different observations.")
         if created:
+            sessions.replace_for_dataset(conn, item["id"], rows)
             audit.record(conn, actor_id, "dataset.ingested", item["id"], {"rows": len(rows), "checksum": checksum})
     return item
 

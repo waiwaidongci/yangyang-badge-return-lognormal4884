@@ -17,3 +17,16 @@ class RunState(StrEnum):
 class Verdict(StrEnum):
     APPROVE = "approve"
     REJECT = "reject"
+
+
+class AppointmentState(StrEnum):
+    SCHEDULED = "scheduled"
+    KEPT = "kept"
+    REASSIGNED = "reassigned"
+    MISSED = "missed"
+
+
+class TaskState(StrEnum):
+    PENDING = "pending"
+    WATCHING = "watching"
+    COMPLETED = "completed"
